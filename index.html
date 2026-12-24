@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>网黄模拟器 · Aria × 정성찬</title>
+<style>
+  :root {
+    --kkt-bg: #b2c7d9;
+    --kkt-yellow: #fee500;
+    --kkt-white: #ffffff;
+    --kkt-gray: #f5f5f5;
+    --kkt-dark: #191919;
+    --kkt-blue: #4a90e2;
+    --x-bg: #000000;
+    --x-card: #16181c;
+    --x-border: #2f3336;
+    --x-text: #e7e9ea;
+    --x-gray: #71767b;
+    --x-blue: #1d9bf0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+    background: #111;
+    color: #111;
+    height: 100vh;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #app {
+    max-width: 480px;
+    margin: 0 auto;
+    height: 100vh;
+    position: relative;
+    background: var(--kkt-bg);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top Bar */
+  .topbar {
+    background: #fff;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border-bottom: 1px solid #e0e0e0;
+    flex-shrink: 0;
+    z-index: 20;
+  }
+  .topbar .back { font-size: 22px; cursor: pointer; padding: 4px 8px; color: #333; }
+  .topbar .title-area { flex: 1; display: flex; flex-direction: column; align-items: center; }
+  .topbar .name { font-weight: 600; font-size: 16px; }
+  .topbar .status { font-size: 11px; color: #888; }
+  .topbar .menu-btn { font-size: 20px; cursor: pointer; padding: 4px 8px; }
+
+  /* Chat Area */
+  #chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 10px 8px;
+    background: var(--kkt-bg);
+    scroll-behavior: smooth;
+  }
+  .date-capsule { text-align: center; margin: 12px 0; }
+  .date-capsule span {
+    background: rgba(0,0,0,0.25);
+    color: #fff;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 12px;
+  }
+  .msg-row { display: flex; margin-bottom: 6px; align-items: flex-end; }
+  .msg-row.me { justify-content: flex-end; }
+  .msg-row .avatar {
+    width: 36px; height: 36px;
+    border-radius: 12px;
+    background: #ddd;
+    flex-shrink: 0;
+    margin-right: 6px;
+    cursor: pointer;
+  }
+  .msg-row.me .avatar { display: none; }
+  .bubble-wrap { max-width: 72%; }
+  .bubble {
+    padding: 8px 12px;
+    border-radius: 16px;
+    font-size: 15px;
+    line-height: 1.4;
+    word-break: break-word;
+    cursor: pointer;
+  }
+  .msg-row.them .bubble {
+    background: var(--kkt-white);
+    border-top-left-radius: 4px;
+    color: #111;
+  }
+  .msg-row.me .bubble {
+    background: var(--kkt-yellow);
+    border-top-right-radius: 4px;
+    color: #111;
+  }
+  .bubble .ko { display: block; }
+  .bubble .zh { display: none; color: #555; font-size: 13px; margin-top: 2px; }
+  .bubble.show-zh .ko { display: none; }
+  .bubble.show-zh .zh { display: block; }
+  .time {
+    font-size: 11px;
+    color: #666;
+    margin: 0 4px;
+    align-self: flex-end;
+    margin-bottom: 2px;
+  }
+  .voice-bubble {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 140px;
+  }
+  .voice-bubble .play-btn {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: #4a90e2;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .voice-bubble .waveform {
+    flex: 1;
+    height: 20px;
+    background: linear-gradient(90deg, #4a90e2 0%, #4a90e2 40%, #ccc 40%);
+    border-radius: 4px;
+  }
+  .voice-bubble .duration { font-size: 12px; color: #666; }
+
+  .narration-card {
+    background: rgba(255,255,255,0.92);
+    border-left: 4px solid #9b59b6;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin: 14px 8px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #333;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    white-space: pre-wrap;
+  }
+  .narration-card .label {
+    font-size: 11px;
+    color: #9b59b6;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  /* Input Area */
+  #input-area {
+    background: #f7f7f7;
+    border-top: 1px solid #e0e0e0;
+    flex-shrink: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .quick-btns {
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .quick-btns::-webkit-scrollbar { display: none; }
+  .quick-btn {
+    flex-shrink: 0;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 16px;
+    padding: 6px 12px;
+    font-size: 13px;
+    color: #333;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .quick-btn:active { background: #eee; }
+  .input-row {
+    display: flex;
+    align-items: center;
+    padding: 6px 10px 10px;
+    gap: 8px;
+  }
+  .input-row .plus {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: #e0e0e0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: #555;
+    cursor: pointer;
+  }
+  #msg-input {
+    flex: 1;
+    border: none;
+    background: #fff;
+    border-radius: 20px;
+    padding: 10px 14px;
+    font-size: 15px;
+    outline: none;
+    resize: none;
+    max-height: 100px;
+    min-height: 40px;
+  }
+  .send-btn {
+    background: var(--kkt-yellow);
+    border: none;
+    border-radius: 50%;
+    width: 36px; height: 36px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* X View */
+  #x-view {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: var(--x-bg);
+    z-index: 50;
+    flex-direction: column;
+    color: var(--x-text);
+  }
+  #x-view.active { display: flex; }
+  .x-topbar {
+    height: 52px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--x-border);
+    gap: 12px;
+  }
+  .x-topbar .back { font-size: 20px; cursor: pointer; color: var(--x-text); }
+  .x-logo { font-weight: 800; font-size: 20px; flex: 1; text-align: center; }
+  .x-post-btn {
+    background: var(--x-blue);
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .x-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--x-border);
+  }
+  .x-tab {
+    flex: 1;
+    text-align: center;
+    padding: 12px 0;
+    font-size: 14px;
+    color: var(--x-gray);
+    cursor: pointer;
+    position: relative;
+  }
+  .x-tab.active { color: var(--x-text); font-weight: 600; }
+  .x-tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 20%; right: 20%;
+    height: 3px;
+    background: var(--x-blue);
+    border-radius: 2px;
+  }
+  .x-profiles {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    border-bottom: 1px solid var(--x-border);
+    overflow-x: auto;
+  }
+  .x-profile-card {
+    background: var(--x-card);
+    border-radius: 12px;
+    padding: 10px;
+    min-width: 160px;
+    flex-shrink: 0;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .x-profile-card:active { border-color: var(--x-blue); }
+  .x-profile-card .p-top { display: flex; align-items: center; gap: 8px; }
+  .x-profile-card .p-name { font-weight: 600; font-size: 14px; }
+  .x-profile-card .p-handle { font-size: 12px; color: var(--x-gray); }
+  .x-profile-card .p-followers { font-size: 12px; margin-top: 4px; }
+  .x-profile-card .p-bio { font-size: 12px; color: var(--x-gray); margin-top: 2px; }
+  .x-profile-card .edit-btn {
+    margin-top: 6px;
+    background: transparent;
+    border: 1px solid var(--x-border);
+    color: var(--x-text);
+    border-radius: 12px;
+    padding: 3px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .x-actions {
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--x-border);
+    flex-wrap: wrap;
+  }
+  .x-actions button {
+    background: var(--x-card);
+    border: 1px solid var(--x-border);
+    color: var(--x-text);
+    border-radius: 16px;
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  #x-timeline {
+    flex: 1;
+    overflow-y: auto;
+    padding-bottom: 20px;
+  }
+  .x-post {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--x-border);
+  }
+  .x-post .post-header { display: flex; gap: 10px; }
+  .x-post .post-avatar {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: #333;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .x-post .post-body { flex: 1; }
+  .x-post .post-meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .x-post .post-name { font-weight: 700; cursor: pointer; }
+  .x-post .post-handle, .x-post .post-time { color: var(--x-gray); font-size: 13px; }
+  .x-post .post-text {
+    margin-top: 4px;
+    font-size: 15px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+  .x-post .post-text .ko { display: block; }
+  .x-post .post-text .zh { display: none; color: #aaa; font-size: 13px; margin-top: 4px; }
+  .x-post .post-text.show-zh .ko { display: none; }
+  .x-post .post-text.show-zh .zh { display: block; }
+  .x-media {
+    margin-top: 8px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #222;
+    border: 1px solid var(--x-border);
+    cursor: pointer;
+  }
+  .x-media .media-desc {
+    padding: 10px 12px;
+    font-size: 13px;
+    color: #ccc;
+    line-height: 1.5;
+    max-height: 120px;
+    overflow: hidden;
+  }
+  .x-media .media-desc.expanded { max-height: none; }
+  .x-media .media-label {
+    background: #1a1a1a;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: var(--x-blue);
+  }
+  .x-stats {
+    display: flex;
+    gap: 18px;
+    margin-top: 10px;
+    color: var(--x-gray);
+    font-size: 13px;
+  }
+  .x-stats span { cursor: pointer; }
+  .x-stats .liked { color: #f91880; }
+
+  /* Profile Page (A or B) */
+  #profile-view {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: var(--x-bg);
+    z-index: 55;
+    flex-direction: column;
+    color: var(--x-text);
+  }
+  #profile-view.active { display: flex; }
+  .profile-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--x-border);
+  }
+  .profile-header .big-avatar {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    margin-bottom: 12px;
+  }
+  .profile-header .p-name { font-size: 20px; font-weight: 800; }
+  .profile-header .p-handle { color: var(--x-gray); margin-top: 2px; }
+  .profile-header .p-bio { margin-top: 10px; font-size: 15px; line-height: 1.4; }
+  .profile-header .p-stats { margin-top: 12px; font-size: 14px; color: var(--x-gray); }
+  .profile-header .p-stats b { color: var(--x-text); }
+  #profile-timeline {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  /* Menu */
+  #menu-view {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: #f5f5f5;
+    z-index: 60;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  #menu-view.active { display: flex; }
+  .menu-section {
+    background: #fff;
+    margin: 10px;
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .menu-section h4 { font-size: 14px; color: #888; margin-bottom: 8px; }
+  .menu-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .menu-row:last-child { border-bottom: none; }
+  .stat-bar {
+    height: 8px;
+    background: #eee;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .stat-bar .fill { height: 100%; border-radius: 4px; }
+  .jealousy .fill { background: #e74c3c; }
+  .tension .fill { background: #9b59b6; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 100;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: #fff;
+    width: 100%;
+    max-height: 85vh;
+    border-radius: 16px 16px 0 0;
+    padding: 16px;
+    overflow-y: auto;
+  }
+  .modal h3 { margin-bottom: 12px; font-size: 17px; }
+  .modal label { display: block; font-size: 13px; color: #666; margin-top: 10px; }
+  .modal input, .modal textarea, .modal select {
+    width: 100%;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+    margin-top: 4px;
+  }
+  .modal textarea { min-height: 80px; resize: vertical; }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .modal-actions button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-primary { background: var(--kkt-yellow); color: #111; }
+  .btn-secondary { background: #eee; color: #333; }
+  .btn-danger { background: #ff3b30; color: #fff; }
+
+  .avatar-ph {
+    width: 100%; height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .av-a { background: linear-gradient(135deg, #f093fb, #f5576c); }
+  .av-b { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+
+  .typing-indicator {
+    display: flex;
+    gap: 4px;
+    padding: 10px 14px;
+    background: #fff;
+    border-radius: 16px;
+    width: fit-content;
+  }
+  .typing-indicator span {
+    width: 6px; height: 6px;
+    background: #999;
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-4px); }
+  }
+  .ai-status {
+    text-align: center;
+    font-size: 12px;
+    color: #888;
+    padding: 4px;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- KKT Topbar -->
+  <div class="topbar" id="kkt-topbar">
+    <div class="back" onclick="goChatList()">‹</div>
+    <div class="title-area" onclick="openProfileEdit('B')">
+      <div class="name" id="chat-title">정성찬</div>
+      <div class="status">온라인</div>
+    </div>
+    <div class="menu-btn" onclick="openMenu()">☰</div>
+  </div>
+
+  <div id="chat-area"></div>
+
+  <div id="input-area">
+    <div class="quick-btns">
+      <button class="quick-btn" onclick="continuePlot()">继续剧情</button>
+      <button class="quick-btn" onclick="openXPostModal()">发 X 动态</button>
+      <button class="quick-btn" id="btn-let-update" onclick="letBUpdate()">让 성찬 更新</button>
+      <button class="quick-btn" onclick="openNarrationModal()">写旁白推进</button>
+      <button class="quick-btn" onclick="openX()">打开 X</button>
+    </div>
+    <div class="input-row">
+      <div class="plus" onclick="alert('附件功能预留')">+</div>
+      <textarea id="msg-input" placeholder="메시지 입력" rows="1" onkeydown="handleKey(event)"></textarea>
+      <button class="send-btn" onclick="sendMyMsg()">전송</button>
+    </div>
+  </div>
+
+  <!-- X Timeline -->
+  <div id="x-view">
+    <div class="x-topbar">
+      <div class="back" onclick="closeX()">←</div>
+      <div class="x-logo">𝕏</div>
+      <button class="x-post-btn" onclick="openXPostModal()">发动态</button>
+    </div>
+    <div class="x-tabs">
+      <div class="x-tab active" data-tab="all" onclick="switchXTab(this)">全部</div>
+      <div class="x-tab" data-tab="A" onclick="switchXTab(this)">Aria</div>
+      <div class="x-tab" data-tab="B" onclick="switchXTab(this)">성찬</div>
+    </div>
+    <div class="x-profiles">
+      <div class="x-profile-card" id="x-profile-A" onclick="openProfilePage('A')">
+        <div class="p-top">
+          <div class="post-avatar av-a avatar-ph" style="width:40px;height:40px;border-radius:50%;">A</div>
+          <div>
+            <div class="p-name">Ar1aaa</div>
+            <div class="p-handle">@aa21a08</div>
+          </div>
+        </div>
+        <div class="p-followers">30.2k 粉丝</div>
+        <div class="p-bio">^ ^</div>
+        <button class="edit-btn" onclick="event.stopPropagation();openProfileEdit('A')">编辑资料</button>
+      </div>
+      <div class="x-profile-card" id="x-profile-B" onclick="openProfilePage('B')">
+        <div class="p-top">
+          <div class="post-avatar av-b avatar-ph" style="width:40px;height:40px;border-radius:50%;">ㅅㅊ</div>
+          <div>
+            <div class="p-name">ㅅㅊ</div>
+            <div class="p-handle">@SU9c013</div>
+          </div>
+        </div>
+        <div class="p-followers">30k 粉丝</div>
+        <div class="p-bio">无</div>
+        <button class="edit-btn" onclick="event.stopPropagation();openProfileEdit('B')">编辑资料</button>
+      </div>
+    </div>
+    <div class="x-actions">
+      <button onclick="letBUpdateX()">让角色B更新一条动态</button>
+      <button onclick="refreshTimeline()">刷新信息流</button>
+      <button onclick="loadMorePosts()">加载更多</button>
+    </div>
+    <div id="x-timeline"></div>
+  </div>
+
+  <!-- Profile Page -->
+  <div id="profile-view">
+    <div class="x-topbar">
+      <div class="back" onclick="closeProfilePage()">←</div>
+      <div class="x-logo" id="profile-title">主页</div>
+      <div style="width:60px"></div>
+    </div>
+    <div class="profile-header" id="profile-header"></div>
+    <div id="profile-timeline"></div>
+  </div>
+
+  <!-- Menu -->
+  <div id="menu-view">
+    <div class="topbar">
+      <div class="back" onclick="closeMenu()">‹</div>
+      <div class="title-area"><div class="name">菜单 / 设定</div></div>
+      <div style="width:40px"></div>
+    </div>
+    <div class="menu-section">
+      <h4>关系状态</h4>
+      <div class="menu-row">吃醋值 <span id="jealousy-val">35</span></div>
+      <div class="stat-bar jealousy"><div class="fill" id="jealousy-bar" style="width:35%"></div></div>
+      <div class="menu-row" style="margin-top:10px">张力 <span id="tension-val">60</span></div>
+      <div class="stat-bar tension"><div class="fill" id="tension-bar" style="width:60%"></div></div>
+    </div>
+    <div class="menu-section">
+      <h4>AI 接口设置（可选）</h4>
+      <div class="menu-row" onclick="openAPISettings()">配置 API Key / 模型 →</div>
+      <div style="font-size:12px;color:#888;margin-top:6px;line-height:1.4">
+        填写后，「继续剧情」「对方回复」「写旁白」将调用真实 AI 生成，质量大幅提升。支持 OpenAI 兼容接口。
+      </div>
+    </div>
+    <div class="menu-section">
+      <h4>角色设定</h4>
+      <div class="menu-row" onclick="openProfileEdit('A')">编辑 Aria 资料 →</div>
+      <div class="menu-row" onclick="openProfileEdit('B')">编辑 성찬 资料 →</div>
+      <div class="menu-row" onclick="openRelationEdit()">编辑关系 / 亲密风格 →</div>
+    </div>
+    <div class="menu-section">
+      <h4>KKT 显示</h4>
+      <div class="menu-row" onclick="openKKTNameEdit()">修改对方备注名 →</div>
+    </div>
+    <div class="menu-section">
+      <h4>数据</h4>
+      <div class="menu-row" onclick="saveGame()">手动保存进度</div>
+      <div class="menu-row" onclick="if(confirm('确定重置所有剧情？')){localStorage.clear();location.reload()}">重置剧情（慎用）</div>
+    </div>
+    <div class="menu-section" style="margin-bottom:40px">
+      <h4>说明</h4>
+      <p style="font-size:13px;color:#666;line-height:1.5">
+        本模拟器为本地单页应用。<br>
+        未填写 API 时使用内置简单逻辑（会重复）。<br>
+        填写 API 后可生成高质量长文与多样回复。<br>
+        语音条目前为模拟。图片/视频为文字描写。
+      </p>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal-content"></div>
+  </div>
+</div>
+
+<script>
+// ========== Data ==========
+const chars = {
+  A: {
+    name: "Aria", age: 19, gender: "女",
+    job: "延世大学大一新生",
+    tags: "intp，性格像猫一样，轻微受虐倾向（微m/sub），喜欢被支配",
+    height: "163cm / 50kg 前凸后翘 胸大 中长发",
+    look: "长相偏日系 杏眼",
+    xNick: "Ar1aaa", xId: "aa21a08",
+    followers: "30.2k", bio: "^ ^"
+  },
+  B: {
+    name: "郑成灿", nameKo: "정성찬", age: 20, gender: "男",
+    job: "延世大学大二学生",
+    tags: "在外是开朗狗狗，但在床上是dom。白切黑。",
+    height: "186cm 大骨架 中等肌肉 白皮 手上青筋多",
+    look: "狗狗眼 双眼皮 笑起来很好看",
+    xNick: "ㅅㅊ", xId: "SU9c013",
+    followers: "30k", bio: "无",
+    kktName: ""
+  }
+};
+
+let relation = {
+  type: "合作关系（网黄搭档）",
+  mode: "热情狗狗 vs 高冷猫猫",
+  intimacy: "微bdsm",
+  jealousy: 35,
+  tension: 60
+};
+
+let apiConfig = {
+  baseUrl: "https://api.openai.com/v1",
+  apiKey: "",
+  model: "gpt-4o-mini"
+};
+
+let state = {
+  messages: [],
+  posts: [],
+  currentXTab: "all",
+  plotStep: 0,
+  waitingReply: false,
+  currentProfile: null
+};
+
+// ========== Utils ==========
+function $(sel) { return document.querySelector(sel); }
+function $$(sel) { return document.querySelectorAll(sel); }
+function nowTime() {
+  const d = new Date();
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function getBDisplayName() { return chars.B.kktName || chars.B.nameKo || chars.B.name; }
+function updateUINames() {
+  $('#chat-title').textContent = getBDisplayName();
+  $('#btn-let-update').textContent = '让 ' + (chars.B.kktName || '성찬') + ' 更新';
+}
+
+// ========== Save / Load ==========
+function saveGame() {
+  localStorage.setItem('netyellow_sim_v2', JSON.stringify({ chars, relation, state, apiConfig }));
+}
+function loadGame() {
+  try {
+    const raw = localStorage.getItem('netyellow_sim_v2') || localStorage.getItem('netyellow_sim_v1');
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (data.chars) { Object.assign(chars.A, data.chars.A); Object.assign(chars.B, data.chars.B); }
+    if (data.relation) Object.assign(relation, data.relation);
+    if (data.state) state = data.state;
+    if (data.apiConfig) Object.assign(apiConfig, data.apiConfig);
+    return true;
+  } catch(e) { return false; }
+}
+
+// ========== AI Call ==========
+async function callAI(systemPrompt, userPrompt, maxTokens = 2000, silent = false) {
+  if (!apiConfig.apiKey) {
+    if (!silent) console.log('No API Key, using local fallback');
+    return null;
+  }
+  try {
+    let base = apiConfig.baseUrl.replace(/\/$/, '');
+    // 兼容用户只填了域名的情况
+    if (!base.endsWith('/v1') && !base.includes('/chat/completions')) {
+      if (base.includes('openai.com') || base.includes('api.deepseek.com') || base.includes('api.groq.com')) {
+        base = base + '/v1';
+      }
+    }
+    const url = base.includes('/chat/completions') ? base : base + '/chat/completions';
+    
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + apiConfig.apiKey
+      },
+      body: JSON.stringify({
+        model: apiConfig.model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+        temperature: 0.85,
+        max_tokens: maxTokens
+      })
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error('API Error', res.status, errText);
+      let msg = 'API 调用失败 (HTTP ' + res.status + ')\n\n';
+      if (res.status === 401) msg += 'Key 无效或过期，请检查 API Key。';
+      else if (res.status === 403) msg += '没有权限，或该模型不可用。';
+      else if (res.status === 404) msg += '地址或模型名错误。请确认 Base URL 和模型名。';
+      else if (res.status === 429) msg += '请求太频繁或额度用完。';
+      else msg += errText.slice(0, 200);
+      if (!silent) alert(msg);
+      return null;
+    }
+    const data = await res.json();
+    const content = data.choices?.[0]?.message?.content || data.choices?.[0]?.text || null;
+    if (!content && !silent) {
+      alert('API 返回了空内容，请检查模型是否支持 chat/completions。');
+    }
+    return content;
+  } catch (e) {
+    console.error(e);
+    if (!silent) {
+      alert('网络或 CORS 错误。\n\n原因通常是：在手机上直接用文件打开 html，浏览器禁止跨域请求。\n\n解决办法：\n1. 使用支持浏览器跨域的中转 API\n2. 或把 html 放到可访问的网页服务器上\n3. 或改用电脑 + 本地服务器打开\n\n错误信息：' + (e.message || e));
+    }
+    return null;
+  }
+}
+
+async function testAPIConnection() {
+  if (!apiConfig.apiKey) {
+    alert('请先填写 API Key 并保存');
+    return;
+  }
+  alert('正在测试连接，请稍候…');
+  const result = await callAI(
+    '你是一个测试助手。',
+    '请只回复这几个字：连接成功',
+    50,
+    false
+  );
+  if (result) {
+    alert('✅ 连接成功！\n\n模型返回：' + result.slice(0, 100));
+  } else {
+    // callAI 已经弹过错误了
+  }
+}
+
+function buildSystemPrompt() {
+  return `你是一个成人角色扮演模拟器的叙事引擎。当前设定：
+
+角色A（玩家）：Aria，19岁女，延世大学大一，韩港混血，INTP，像猫，轻微受虐倾向（微m/sub），喜欢被支配。身高163cm，前凸后翘，胸大，中长发，长相偏日系杏眼。X昵称Ar1aaa。
+
+角色B：郑成灿/정성찬，20岁男，延世大学大二。在外开朗狗狗，在床上是dom，白切黑。身高186cm大骨架，中等肌肉，白皮，手上青筋多。狗狗眼双眼皮。X昵称ㅅㅊ。
+
+关系：网黄搭档。相处模式：热情狗狗 vs 高冷猫猫。亲密风格：微BDSM。
+
+文风要求（必须严格遵守）：
+- 旁白用第二人称「你」指玩家Aria，角色B用「他」。
+- 高刺激、强情欲、直白细腻、沉浸式。用词直白露骨，可用小穴、子宫、龟头、射精、灌满、高潮等词。
+- 动作细节拉满：部位、力度、触感、声音、水渍、震颤、喘息。保留撞、碾、顶、埋、吸、咬、蹭、扣、箍、扯、撩等动词。
+- 对话短句多，每句单独成段。对方平静强势追问下命令，玩家哭腔碎句、省略号。
+- 心理活动密集，侧重委屈、吃醋、偏执、占有。
+- 进入做爱剧情时篇幅必须长，过程按顺序写满：拉扯试探、脱衣触碰、前戏、进入瞬间、抽插换体位、高潮、射精、事后黏人。每阶段都有动作、心理、短句对话、身体反应。
+- 禁止古风文艺比喻过多、含蓄写法。禁止OOC。
+- 韩语对话要短句、自然，像真人打字。`;
+}
+
+// ========== Chat Render ==========
+function renderChat() {
+  const area = $('#chat-area');
+  area.innerHTML = '';
+  const dateDiv = document.createElement('div');
+  dateDiv.className = 'date-capsule';
+  dateDiv.innerHTML = '<span>2026년 12월 23일 수요일</span>';
+  area.appendChild(dateDiv);
+
+  state.messages.forEach(m => {
+    if (m.type === 'narration') {
+      const card = document.createElement('div');
+      card.className = 'narration-card';
+      card.innerHTML = `<div class="label">旁白</div>${m.text}`;
+      area.appendChild(card);
+    } else if (m.type === 'voice') {
+      const row = document.createElement('div');
+      row.className = 'msg-row them';
+      row.innerHTML = `
+        <div class="avatar av-b avatar-ph" onclick="openProfileEdit('B')">ㅅㅊ</div>
+        <div class="bubble-wrap">
+          <div class="bubble voice-bubble" onclick="this.querySelector('.play-btn').textContent = this.querySelector('.play-btn').textContent==='▶'?'❚❚':'▶'">
+            <div class="play-btn">▶</div>
+            <div class="waveform"></div>
+            <div class="duration">${m.duration || '0:08'}</div>
+          </div>
+          <div class="bubble" style="margin-top:4px;font-size:12px;color:#666" onclick="this.classList.toggle('show-zh')">
+            <span class="ko">${m.ko}</span>
+            <span class="zh">${m.zh}</span>
+          </div>
+        </div>
+        <div class="time">${m.time}</div>`;
+      area.appendChild(row);
+    } else {
+      const row = document.createElement('div');
+      row.className = 'msg-row ' + (m.from === 'me' ? 'me' : 'them');
+      const avatarHtml = m.from === 'me' ? '' : `<div class="avatar av-b avatar-ph" onclick="openProfileEdit('B')">ㅅㅊ</div>`;
+      const bubbleContent = m.from === 'me' ? m.text : `<span class="ko">${m.ko || m.text}</span><span class="zh">${m.zh || ''}</span>`;
+      row.innerHTML = `${avatarHtml}<div class="bubble-wrap"><div class="bubble" onclick="toggleBubble(this)">${bubbleContent}</div></div><div class="time">${m.time}</div>`;
+      area.appendChild(row);
+    }
+  });
+  area.scrollTop = area.scrollHeight;
+}
+function toggleBubble(el) { if (el.querySelector('.zh')) el.classList.toggle('show-zh'); }
+
+// ========== Send ==========
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMyMsg(); }
+}
+async function sendMyMsg() {
+  const input = $('#msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+  state.messages.push({ id: uid(), type: 'text', from: 'me', text, time: nowTime() });
+  input.value = '';
+  renderChat();
+  if (state.waitingReply) return;
+  state.waitingReply = true;
+  showTyping();
+  await generateBReply(text);
+  state.waitingReply = false;
+}
+
+function showTyping() {
+  const area = $('#chat-area');
+  const div = document.createElement('div');
+  div.className = 'msg-row them';
+  div.id = 'typing-row';
+  div.innerHTML = `<div class="avatar av-b avatar-ph">ㅅㅊ</div><div class="typing-indicator"><span></span><span></span><span></span></div>`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+function hideTyping() {
+  const t = $('#typing-row');
+  if (t) t.remove();
+}
+
+async function generateBReply(playerText) {
+  hideTyping();
+  if (apiConfig.apiKey) {
+    const sys = buildSystemPrompt() + `\n当前任务：以角色B（정성찬）的身份回复玩家。输出格式必须是JSON数组，每个元素是 {"ko":"韩语短句","zh":"中文翻译"}。可以1~4条。语气符合狗狗外表+dom内核。根据玩家刚说的话和当前吃醋值${relation.jealousy}、张力${relation.tension}调整。`;
+    const recent = state.messages.slice(-8).map(m => {
+      if (m.type === 'narration') return '[旁白] ' + m.text.slice(0,100);
+      if (m.from === 'me') return 'Aria: ' + m.text;
+      return '성찬: ' + (m.ko || m.text);
+    }).join('\n');
+    const content = await callAI(sys, `最近对话：\n${recent}\n\n玩家刚说：${playerText}\n请生成回复JSON数组：`);
+    if (content) {
+      try {
+        let arr = content.trim();
+        if (arr.startsWith('```')) arr = arr.replace(/```json?/g,'').replace(/```/g,'').trim();
+        const replies = JSON.parse(arr);
+        for (const r of replies) {
+          state.messages.push({ id: uid(), type: 'text', from: 'B', ko: r.ko, zh: r.zh, time: nowTime() });
+          renderChat();
+          await sleep(500 + Math.random()*600);
+        }
+        if (relation.tension > 55 && Math.random() < 0.4) {
+          state.messages.push({
+            id: uid(), type: 'voice', from: 'B',
+            ko: "빨리 와... 기다릴게", zh: "快点来……我等你",
+            duration: "0:06", time: nowTime()
+          });
+          renderChat();
+        }
+        saveGame();
+        return;
+      } catch(e) { console.error('parse fail', e, content); }
+    }
+  }
+  // fallback local
+  localBReply(playerText);
+}
+
+function localBReply(playerText) {
+  let replies = [];
+  if (/忙|上课|课|공부|도서관/.test(playerText)) {
+    replies = [{ko:"ㅇㅇ 알겠어",zh:"嗯 知道了"},{ko:"밥은 먹었어?",zh:"饭吃了吗？"},{ko:"끝나면 연락해",zh:"结束了联系我"}];
+  } else if (/想你|보고|그리워|miss/.test(playerText)) {
+    replies = [{ko:"나도",zh:"我也是"},{ko:"지금 뭐 해?",zh:"现在在干嘛？"},{ko:"보고싶다 진짜",zh:"真的好想你"}];
+    relation.tension = Math.min(100, relation.tension + 5);
+  } else if (/醋|吃醋|질투|다른/.test(playerText)) {
+    replies = [{ko:"...",zh:"..."},{ko:"누가?",zh:"谁？"},{ko:"말해봐",zh:"说"}];
+    relation.jealousy = Math.min(100, relation.jealousy + 8);
+  } else if (/做|하고|tonight|오늘밤|섹스|하고싶/.test(playerText)) {
+    replies = [{ko:"지금?",zh:"现在？"},{ko:"와",zh:"过来"},{ko:"문 열어둘게",zh:"门给你留着"}];
+    relation.tension = Math.min(100, relation.tension + 10);
+  } else {
+    const pool = [
+      [{ko:"응",zh:"嗯"},{ko:"뭐해",zh:"干嘛"}],
+      [{ko:"ㅋㅋ",zh:"哈哈"},{ko:"귀엽네",zh:"真可爱"}],
+      [{ko:"그래",zh:"好"},{ko:"알겠어",zh:"知道了"}],
+      [{ko:"오늘 힘들었어?",zh:"今天累吗？"}],
+      [{ko:"사진 보내줘",zh:"发张照片来"}],
+      [{ko:"보고싶다",zh:"想你了"},{ko:"언제 와",zh:"什么时候来"}]
+    ];
+    replies = pool[rand(0, pool.length-1)];
+  }
+  let delay = 0;
+  replies.forEach((r, i) => {
+    setTimeout(() => {
+      state.messages.push({ id: uid(), type: 'text', from: 'B', ko: r.ko, zh: r.zh, time: nowTime() });
+      if (i === replies.length-1 && Math.random() < 0.3 && relation.tension > 50) {
+        state.messages.push({ id: uid(), type: 'voice', from: 'B', ko: "빨리 와... 기다릴게", zh: "快点来……我等你", duration: "0:06", time: nowTime() });
+      }
+      renderChat();
+      updateStatsUI();
+      saveGame();
+    }, delay);
+    delay += 600 + Math.random() * 700;
+  });
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ========== Continue Plot ==========
+async function continuePlot() {
+  if (apiConfig.apiKey) {
+    showTyping();
+    const sys = buildSystemPrompt() + `\n当前任务：推进一轮剧情。输出格式：
+先写一段第二人称旁白（可较长，如果进入亲密场景必须详细写过程，目标800-2500字），然后空一行，再输出角色B的几条消息，格式为：
+MSG: {"ko":"...","zh":"..."}
+可以多条MSG。根据当前张力${relation.tension}、吃醋${relation.jealousy}和亲密风格微BDSM决定尺度。`;
+    const recent = state.messages.slice(-10).map(m => {
+      if (m.type === 'narration') return '[旁白] ' + m.text.slice(0, 150);
+      if (m.from === 'me') return 'Aria: ' + m.text;
+      return '성찬: ' + (m.ko || '');
+    }).join('\n');
+    const content = await callAI(sys, `最近内容：\n${recent}\n\n请推进下一轮剧情：`, 3000);
+    hideTyping();
+    if (content) {
+      const parts = content.split(/\nMSG:\s*/);
+      const narration = parts[0].replace(/^旁白[：:]\s*/i, '').trim();
+      if (narration) {
+        state.messages.push({ id: uid(), type: 'narration', text: narration, time: nowTime() });
+      }
+      for (let i = 1; i < parts.length; i++) {
+        try {
+          let s = parts[i].trim();
+          if (s.startsWith('```')) s = s.replace(/```json?/g,'').replace(/```/g,'').trim();
+          const r = JSON.parse(s.match(/\{[\s\S]*\}/)[0]);
+          state.messages.push({ id: uid(), type: 'text', from: 'B', ko: r.ko, zh: r.zh, time: nowTime() });
+        } catch(e) {}
+      }
+      relation.tension = Math.min(100, relation.tension + rand(3, 12));
+      renderChat();
+      updateStatsUI();
+      saveGame();
+      return;
+    }
+  }
+  // local fallback
+  state.plotStep++;
+  const steps = [
+    () => {
+      addNarration(`你刚放下手机，屏幕还亮着。首尔的冬夜已经很深，延世大学附近的原宿风咖啡馆早就关门了。你窝在宿舍床上，腿边还散着今天上课的笔记。手机又震了一下——是他。`);
+      setTimeout(() => { addBMsg("아직도 안 자?", "还没睡？"); setTimeout(() => addBMsg("나 지금 기숙사 앞이야", "我现在在宿舍楼下"), 700); setTimeout(() => addBMsg("내려올래?", "要下来吗？"), 1400); }, 800);
+    },
+    () => {
+      addNarration(`走廊的声控灯亮了又灭。你套了件宽松的卫衣就出了门，电梯数字往下跳的时候心跳也跟着快了一拍。楼下，他靠在墙边，黑色帽衫的帽子压得很低，看到你的瞬间嘴角就扬起来——那副在外面永远的狗狗脸。`);
+      setTimeout(() => { addBMsg("추워?", "冷吗？"); setTimeout(() => addBMsg("이리 와", "过来"), 600); setTimeout(() => { state.messages.push({ id: uid(), type: 'voice', from: 'B', ko: "오늘 얼굴 더 작아진 것 같아", zh: "今天脸好像更小了", duration: "0:05", time: nowTime() }); renderChat(); }, 1300); }, 900);
+    },
+    () => {
+      addNarration(`他的手很大，包住你的手的时候你几乎能感觉到指节上的薄茧。宿舍楼的监控死角里，他把你转过去抵在墙上，低头的时候呼吸喷在你耳侧。声音还是那副懒洋洋的开朗，内容却完全变了。`);
+      setTimeout(() => { addBMsg("오늘 X에 올린 거", "今天X上发的那个"); setTimeout(() => addBMsg("나 혼자 봤어", "我一个人看的"), 500); setTimeout(() => addBMsg("다시 해봐", "再做一次给我看"), 1100); setTimeout(() => addBMsg("여기서", "就在这里"), 1700); }, 700);
+      relation.tension = Math.min(100, relation.tension + 15);
+      updateStatsUI();
+    },
+    () => {
+      addNarration(`你还没来得及回答，他已经用膝盖顶开你的腿。卫衣下摆被掀起来，冰冷的空气和滚烫的掌心同时贴上腰侧。他咬你耳垂的力道刚好卡在疼和麻之间——微bdsm的开关被轻轻拨了一下。`);
+      setTimeout(() => { addBMsg("소리 내면 안 돼", "不许出声"); setTimeout(() => addBMsg("알겠지?", "知道了吗？"), 600); setTimeout(() => addBMsg("대답해", "回答我"), 1200); }, 600);
+    },
+    () => {
+      addNarration(`他的手指已经顺着内裤边缘探进去，指腹带着薄茧在穴口慢慢画圈。你整个人绷紧，后脑勺抵着墙，呼吸乱得完全瞒不住。他却笑了一声，很低，像是在外面那副狗狗脸被彻底撕掉后的声音。`);
+      setTimeout(() => { addBMsg("이미 이렇게 돼있네", "已经这样了啊"); setTimeout(() => addBMsg("X에 올릴 때보다 더 젖었지?", "比发到X上的时候还要湿？"), 700); setTimeout(() => addBMsg("솔직히 말해", "老实说"), 1400); }, 500);
+      relation.tension = Math.min(100, relation.tension + 12);
+      updateStatsUI();
+    }
+  ];
+  if (state.plotStep <= steps.length) {
+    steps[state.plotStep - 1]();
+  } else {
+    longIntimateScene();
+  }
+  saveGame();
+}
+
+function longIntimateScene() {
+  addNarration(`他没再给你思考的时间。两根手指直接沉进去，指节刮过内壁的时候你腿软得几乎站不住。他用另一只手稳住你的腰，嘴却贴在你耳边，一句一句往下压。
+
+「夹这么紧……平时在镜头前面不也是这样吗？」
+
+你摇头，声音已经带上了哭腔。他却进得更深，指腹精准地碾过那一点，力道不重，却一下一下不给喘息的机会。卫衣被推到胸口以上，冷空气让乳尖立刻硬起来，他低头含住的时候牙齿轻轻刮过——疼痛和快感同时炸开。
+
+「回答我。」他抬起眼，狗狗眼里现在全是支配的颜色，「今天发给那些人看的时候，有没有想着我？」
+
+你答不上来。他抽手的瞬间你发出一声短促的呜咽，下一秒整个人被转过去，双手被迫撑墙。裤腰被扯下去的动作很利落，他的掌心覆上你的臀，拇指按下陷的腰窝，然后毫不犹豫地整根顶了进来。
+
+体型差让进入的瞬间几乎有种被撑开的错觉。他停了两秒，等你适应，随即开始抽送——节奏不快，却又深又重，每一次都顶到最里面。你的手指在墙上抓出无响，他却握住你的手腕压上去，胸膛贴着你的背，呼吸和撞击的声音混在一起。
+
+「里面在吸……」他的声音低得几乎只剩气音，「这么贪心？」
+
+你已经说不出完整的句子。每一次他退出到只剩头部再整根没入，你的腿都会不受控制地发颤。他空出一只手绕到前面，指腹按上已经肿起来的阴蒂，画着圈揉弄，力道刚好卡在你受得住却受不住的边缘。
+
+高潮来得又急又狠。你整个人绷成一张弓，内壁剧烈收缩绞紧他，他却没有停，继续在你高潮的余韵里抽送，把你的哭腔和求饶全部撞碎成断断续续的气音。直到你几乎站不住，他才低骂了一声，抵在最深处射了出来。
+
+事后他没有立刻退出。手臂从后面环住你，下巴搁在你肩上，声音又变回了那副懒洋洋的狗狗腔，却带着明显的餍足：
+
+「……下次镜头前面也这样。」`);
+  setTimeout(() => {
+    addBMsg("괜찮아?", "还好吗？");
+    setTimeout(() => addBMsg("물 마실래", "要喝水吗"), 600);
+    setTimeout(() => {
+      state.messages.push({ id: uid(), type: 'voice', from: 'B', ko: "잘했어... 내 거야", zh: "做得好……是我的", duration: "0:07", time: nowTime() });
+      renderChat();
+    }, 1300);
+  }, 1000);
+  relation.tension = Math.min(100, relation.tension + 20);
+  updateStatsUI();
+  saveGame();
+}
+
+function addNarration(text) {
+  state.messages.push({ id: uid(), type: 'narration', text, time: nowTime() });
+  renderChat();
+}
+function addBMsg(ko, zh) {
+  state.messages.push({ id: uid(), type: 'text', from: 'B', ko, zh, time: nowTime() });
+  renderChat();
+}
+
+// ========== X ==========
+const randomUsers = [
+  { name: "민지", handle: "minji_99", av: "민" },
+  { name: "카이", handle: "kai_seoul", av: "카" },
+  { name: "유나", handle: "yuna_daily", av: "유" },
+  { name: "준호", handle: "junho_film", av: "준" },
+  { name: "하니", handle: "hani_coffee", av: "하" },
+  { name: "태윤", handle: "taeyoon_", av: "태" },
+  { name: "소희", handle: "sohee_art", av: "소" },
+  { name: "팬계정", handle: "fan_ariachan", av: "팬" }
+];
+
+function generateRandomPost() {
+  const u = randomUsers[rand(0, randomUsers.length-1)];
+  const texts = [
+    { ko: "오늘 날씨 너무 좋다 ㅠㅠ", zh: "今天天气太好了呜呜" },
+    { ko: "시험 끝났따아아 해방!!!!", zh: "考试终于结束了啊啊 解放！！！！" },
+    { ko: "이 카페 라떼 진짜 맛있음", zh: "这家咖啡店拿铁真的好喝" },
+    { ko: "아리아 님 오늘 올린 거... ㄷㄷ", zh: "Aria今天发的那个……卧槽" },
+    { ko: "성찬이 웃는 거 보면 기분 좋아짐", zh: "看到成灿笑就心情变好" },
+    { ko: "연대 근처 맛집 추천받습니다", zh: "延世附近有什么好吃的推荐吗" },
+    { ko: "겨울이라 그런가 더 보고싶다", zh: "是因为冬天吗 更想你了" },
+    { ko: "오늘도 수고했어 우리 모두", zh: "今天也辛苦了 大家都是" }
+  ];
+  const t = texts[rand(0, texts.length-1)];
+  const likes = rand(12, 890);
+  const replies = rand(0, Math.floor(likes * 0.3));
+  const rts = rand(0, Math.floor(likes * 0.2));
+  const views = likes * rand(8, 25) + rand(50, 400);
+  return { id: uid(), user: u.name, handle: u.handle, av: u.av, time: rand(1,59)+"분", ko: t.ko, zh: t.zh, likes, replies, rts, views, liked: false, isAB: false };
+}
+
+function generateABPost(who, contentKo, contentZh, mediaDesc) {
+  const isA = who === 'A';
+  const likes = rand(800, 4500);
+  const replies = rand(40, Math.floor(likes * 0.15));
+  const rts = rand(20, Math.floor(likes * 0.12));
+  const views = likes * rand(15, 40) + rand(2000, 8000);
+  return {
+    id: uid(),
+    user: isA ? chars.A.xNick : chars.B.xNick,
+    handle: isA ? chars.A.xId : chars.B.xId,
+    av: isA ? 'A' : 'ㅅㅊ',
+    avClass: isA ? 'av-a' : 'av-b',
+    time: "방금",
+    ko: contentKo, zh: contentZh,
+    media: mediaDesc || null,
+    likes, replies, rts, views,
+    liked: false, isAB: true, who
+  };
+}
+
+function renderTimeline(filterWho = null) {
+  const tl = filterWho ? $('#profile-timeline') : $('#x-timeline');
+  if (!tl) return;
+  tl.innerHTML = '';
+  let posts = state.posts;
+  if (filterWho) {
+    posts = posts.filter(p => p.who === filterWho);
+  } else if (state.currentXTab === 'A') {
+    posts = posts.filter(p => p.who === 'A' || !p.isAB);
+  } else if (state.currentXTab === 'B') {
+    posts = posts.filter(p => p.who === 'B' || !p.isAB);
+  }
+
+  posts.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'x-post';
+    const avClass = p.avClass || 'av-a';
+    let mediaHtml = '';
+    if (p.media) {
+      mediaHtml = `<div class="x-media" onclick="this.querySelector('.media-desc').classList.toggle('expanded')">
+        <div class="media-label">📷 媒体 · 点击展开完整描写</div>
+        <div class="media-desc">${p.media}</div>
+      </div>`;
+    }
+    const clickProfile = p.isAB ? `onclick="openProfilePage('${p.who}')"` : '';
+    div.innerHTML = `
+      <div class="post-header">
+        <div class="post-avatar ${avClass} avatar-ph" ${clickProfile}>${p.av}</div>
+        <div class="post-body">
+          <div class="post-meta">
+            <span class="post-name" ${clickProfile}>${p.user}</span>
+            <span class="post-handle">@${p.handle}</span>
+            <span class="post-time">· ${p.time}</span>
+          </div>
+          <div class="post-text" onclick="this.classList.toggle('show-zh')">
+            <span class="ko">${p.ko}</span>
+            <span class="zh">${p.zh}</span>
+          </div>
+          ${mediaHtml}
+          <div class="x-stats">
+            <span>💬 ${p.replies}</span>
+            <span>🔁 ${p.rts}</span>
+            <span class="${p.liked?'liked':''}" onclick="toggleLike(this, '${p.id}')">❤ ${p.likes}</span>
+            <span>👁 ${p.views}</span>
+          </div>
+        </div>
+      </div>`;
+    tl.appendChild(div);
+  });
+}
+
+function toggleLike(el, id) {
+  const p = state.posts.find(x => x.id === id);
+  if (!p) return;
+  p.liked = !p.liked;
+  p.likes += p.liked ? 1 : -1;
+  el.classList.toggle('liked');
+  el.innerHTML = `❤ ${p.likes}`;
+}
+
+function switchXTab(el) {
+  $$('.x-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  state.currentXTab = el.dataset.tab;
+  renderTimeline();
+}
+
+function refreshTimeline() {
+  const ab = state.posts.filter(p => p.isAB);
+  state.posts = [...ab];
+  for (let i = 0; i < 8; i++) state.posts.push(generateRandomPost());
+  state.posts.sort(() => Math.random() - 0.5);
+  renderTimeline();
+}
+
+function loadMorePosts() {
+  for (let i = 0; i < 5; i++) state.posts.push(generateRandomPost());
+  renderTimeline();
+}
+
+function openX() {
+  $('#x-view').classList.add('active');
+  renderTimeline();
+}
+function closeX() {
+  $('#x-view').classList.remove('active');
+}
+
+// Profile Page
+function openProfilePage(who) {
+  state.currentProfile = who;
+  const c = chars[who];
+  $('#profile-title').textContent = c.xNick;
+  const header = $('#profile-header');
+  const avClass = who === 'A' ? 'av-a' : 'av-b';
+  const avText = who === 'A' ? 'A' : 'ㅅㅊ';
+  header.innerHTML = `
+    <div class="big-avatar ${avClass} avatar-ph" style="width:72px;height:72px;border-radius:50%;font-size:28px;">${avText}</div>
+    <div class="p-name">${c.xNick}</div>
+    <div class="p-handle">@${c.xId}</div>
+    <div class="p-bio">${c.bio || '暂无简介'}</div>
+    <div class="p-stats"><b>${c.followers}</b> 粉丝 · ${who === 'A' ? chars.A.job : chars.B.job}</div>
+    <button class="edit-btn" style="margin-top:12px;background:transparent;border:1px solid var(--x-border);color:var(--x-text);border-radius:16px;padding:6px 16px;font-size:14px;cursor:pointer;" onclick="openProfileEdit('${who}')">编辑资料</button>
+  `;
+  $('#profile-view').classList.add('active');
+  renderTimeline(who);
+}
+function closeProfilePage() {
+  $('#profile-view').classList.remove('active');
+  state.currentProfile = null;
+}
+
+// ========== Opening ==========
+function startOpening() {
+  addNarration(`2026年12月，首尔。冬夜的空气干燥而冷。你（Aria）刚结束一天的课，窝在延世大学附近租的单间里。手机屏幕亮着——X上你们两个的账号都亮着红点。作为搭档，今晚又到了更新的时候。`);
+
+  const mediaA = `画面从锁骨开始。你穿着一件宽松的白色衬衫，扣子只系了最下面两颗，领口滑到肩头。中长发有点乱，杏眼半眯着看镜头，表情是惯有的淡淡的、带着点懒洋洋的猫似的疏离。手指慢慢把衬衫下摆往上掀，露出腰侧的线条和肚脐。镜头跟着往下，停在大腿根部——内裤已经湿了一小块深色。你没有出声，只是把手机稍微调近，让灯光把肌肤的细腻质感拍清楚。然后手指伸进内裤边缘，慢慢往下拉，露出已经微微张开的缝隙。画面在这里停了三秒，足够让人看清水光，然后黑屏。全程没有配乐，只有很轻的呼吸声。`;
+
+  const mediaB = `他的镜头更直接。宿舍的床，灯光偏暖。他靠在床头，黑色T恤掀到胸口以上，腹肌的线条随着呼吸起伏。一只手已经握住自己，青筋在手背和柱身上都看得很清楚。他看着镜头，狗狗眼弯起来笑了一下——那是外面那副开朗的脸——然后语气低了下去：「今天也想着你。」撸动的动作不快，却每一下都带到根部。射出来的时候他低喘了一声，精液落在小腹上，镜头特写了两秒，然后他用拇指抹了一点，举到镜头前。画面结束。`;
+
+  state.posts.unshift(generateABPost('A', "오늘도 ^ ^", "今天也是 ^ ^", mediaA));
+  state.posts.unshift(generateABPost('B', "생각나", "想到你了", mediaB));
+  for (let i = 0; i < 6; i++) state.posts.push(generateRandomPost());
+
+  setTimeout(() => {
+    addBMsg("올렸어", "发了");
+    setTimeout(() => addBMsg("너도 봤지?", "你也看了吧？"), 600);
+    setTimeout(() => addBMsg("댓글 벌써 달려", "评论已经开始冒了"), 1200);
+    setTimeout(() => {
+      state.messages.push({ id: uid(), type: 'voice', from: 'B', ko: "오늘 밤... 나 기숙사에 있어. 올래?", zh: "今晚……我在宿舍。要来吗？", duration: "0:09", time: nowTime() });
+      renderChat();
+      saveGame();
+    }, 2000);
+  }, 1500);
+}
+
+// ========== Modals ==========
+function openModal(html) {
+  $('#modal-content').innerHTML = html;
+  $('#modal-overlay').classList.add('active');
+}
+function closeModal() { $('#modal-overlay').classList.remove('active'); }
+
+function openAPISettings() {
+  openModal(`
+    <h3>AI 接口设置</h3>
+    <label>Base URL（OpenAI 兼容）</label>
+    <input id="api-base" value="${apiConfig.baseUrl}" placeholder="https://api.openai.com/v1" />
+    <label>API Key</label>
+    <input id="api-key" type="password" value="${apiConfig.apiKey}" placeholder="sk-..." />
+    <label>模型名</label>
+    <input id="api-model" value="${apiConfig.model}" placeholder="gpt-4o-mini / deepseek-chat / llama-3.3-70b 等" />
+    <div style="font-size:12px;color:#666;margin-top:12px;line-height:1.55;background:#f8f8f8;padding:10px;border-radius:8px;">
+      <b>常见填法示例：</b><br>
+      • OpenAI：Base = https://api.openai.com/v1 ，模型 = gpt-4o-mini<br>
+      • DeepSeek：Base = https://api.deepseek.com ，模型 = deepseek-chat<br>
+      • Groq：Base = https://api.groq.com/openai/v1 ，模型 = llama-3.3-70b-versatile<br>
+      • 中转/OneAPI：填服务商给你的地址，模型按他们文档写<br><br>
+      <b style="color:#c0392b">重要：</b>手机上直接打开本地 html 文件时，很多官方 API 会因为 CORS 被浏览器拦截。如果测试失败，优先换支持浏览器跨域的中转，或把文件放到网页服务器上再打开。
+    </div>
+    <div class="modal-actions" style="flex-wrap:wrap;">
+      <button class="btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn-primary" onclick="saveAPISettings()">保存</button>
+    </div>
+    <button class="btn-primary" style="width:100%;margin-top:10px;background:#4a90e2;color:#fff;" onclick="saveAPISettings();setTimeout(testAPIConnection,300)">保存并测试连接</button>
+  `);
+}
+function saveAPISettings() {
+  apiConfig.baseUrl = $('#api-base').value.trim() || "https://api.openai.com/v1";
+  apiConfig.apiKey = $('#api-key').value.trim();
+  apiConfig.model = $('#api-model').value.trim() || "gpt-4o-mini";
+  closeModal();
+  saveGame();
+  // 不在这里 alert，避免和测试冲突
+}
+
+function openXPostModal() {
+  openModal(`
+    <h3>发 X 动态</h3>
+    <label>文案</label>
+    <textarea id="post-text" placeholder="오늘도..."></textarea>
+    <label>媒体描写关键词（将自动扩写）</label>
+    <textarea id="post-media" placeholder="例如：白色衬衫、湿、特写..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn-primary" onclick="submitMyPost()">发布</button>
+    </div>
+  `);
+}
+function submitMyPost() {
+  const text = $('#post-text').value.trim() || "오늘도 ^ ^";
+  const mediaKey = $('#post-media').value.trim();
+  let media = mediaKey ? `画面按你的描述展开：${mediaKey}。灯光偏暖，构图刻意留白。你的手指、布料的褶皱、皮肤上的细小水光都被镜头诚实地收进去。动作缓慢，没有多余的表情，只有呼吸和细微的身体反应。完整过程从准备到结束被完整记录，时长足够让人看清每一个细节变化。最后画面定格在最私密的那一瞬，然后缓慢淡出。` : null;
+  const post = generateABPost('A', text, text, media);
+  state.posts.unshift(post);
+  closeModal();
+  addNarration(`你发布了一条新的X动态。`);
+  setTimeout(() => { addBMsg("봤어", "看到了"); setTimeout(() => addBMsg("잘했네", "拍得不错"), 500); }, 800);
+  saveGame();
+  if ($('#x-view').classList.contains('active')) renderTimeline();
+  if (state.currentProfile === 'A') renderTimeline('A');
+}
+
+function openNarrationModal() {
+  openModal(`
+    <h3>写旁白推进</h3>
+    <label>用第二人称写你想推进的剧情走向</label>
+    <textarea id="narration-input" placeholder="例如：他突然把我拉进电梯死角..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn-primary" onclick="submitNarration()">推进</button>
+    </div>
+  `);
+}
+async function submitNarration() {
+  const text = $('#narration-input').value.trim();
+  if (!text) return;
+  closeModal();
+  if (apiConfig.apiKey) {
+    showTyping();
+    const sys = buildSystemPrompt() + `\n玩家写了一句旁白推进方向。请在此基础上继续生成完整详细的旁白（可很长），并附上角色B的几条回复（MSG: {"ko":"...","zh":"..."} 格式）。`;
+    const content = await callAI(sys, `玩家指定的方向：${text}\n\n请生成：`, 2500);
+    hideTyping();
+    if (content) {
+      const parts = content.split(/\nMSG:\s*/);
+      addNarration(parts[0].trim());
+      for (let i = 1; i < parts.length; i++) {
+        try {
+          const r = JSON.parse(parts[i].match(/\{[\s\S]*\}/)[0]);
+          addBMsg(r.ko, r.zh);
+        } catch(e) {}
+      }
+      saveGame();
+      return;
+    }
+  }
+  addNarration(text);
+  setTimeout(() => {
+    const reactions = [
+      [{ko:"...",zh:"..."},{ko:"뭐야",zh:"什么意思"}],
+      [{ko:"갑자기?",zh:"突然？"},{ko:"좋아",zh:"喜欢"}],
+      [{ko:"이리 와",zh:"过来"}],
+      [{ko:"지금 바로",zh:"现在立刻"}]
+    ];
+    const r = reactions[rand(0, reactions.length-1)];
+    r.forEach((msg, i) => setTimeout(() => addBMsg(msg.ko, msg.zh), i * 700));
+  }, 600);
+  saveGame();
+}
+
+function letBUpdate() {
+  const contents = [
+    { ko: "지금 생각 중", zh: "现在正想着", media: "他坐在床边，只穿了灰色运动裤。裤腰被故意拉低一点，手掌覆在小腹上，拇指来回摩挲。镜头慢慢下移，已经半硬的轮廓清晰可见。他没有说话，只是抬眼看了镜头一眼，狗狗眼里带着点坏笑，然后伸手把裤腰再往下扯了一点。" },
+    { ko: "기다려", zh: "等着", media: "特写他的手。青筋，指节，薄茧。手指慢慢握住自己，上下动作很慢，每一下都带到根部。射精的瞬间他低低喘了一声，精液顺着指缝往下滴。镜头没有立刻移开。" },
+    { ko: "오늘 밤 가능?", zh: "今晚可以吗？", media: null }
+  ];
+  const c = contents[rand(0, contents.length-1)];
+  const post = generateABPost('B', c.ko, c.zh, c.media);
+  state.posts.unshift(post);
+  addBMsg("나 올렸어", "我发了");
+  setTimeout(() => addBMsg("확인해봐", "去看一下"), 500);
+  if ($('#x-view').classList.contains('active')) renderTimeline();
+  if (state.currentProfile === 'B') renderTimeline('B');
+  saveGame();
+}
+function letBUpdateX() { letBUpdate(); alert('角色B已更新一条动态'); }
+
+// ========== Menu & Profile Edit ==========
+function openMenu() { updateStatsUI(); $('#menu-view').classList.add('active'); }
+function closeMenu() { $('#menu-view').classList.remove('active'); }
+function updateStatsUI() {
+  $('#jealousy-val').textContent = relation.jealousy;
+  $('#jealousy-bar').style.width = relation.jealousy + '%';
+  $('#tension-val').textContent = relation.tension;
+  $('#tension-bar').style.width = relation.tension + '%';
+}
+
+function openProfileEdit(who) {
+  const c = chars[who];
+  openModal(`
+    <h3>编辑 ${who === 'A' ? 'Aria' : '성찬'} 资料</h3>
+    <label>X昵称</label><input id="edit-nick" value="${c.xNick}" />
+    <label>X账号</label><input id="edit-id" value="${c.xId}" />
+    <label>粉丝数</label><input id="edit-followers" value="${c.followers}" />
+    <label>个人简介</label><input id="edit-bio" value="${c.bio}" />
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn-primary" onclick="saveProfile('${who}')">保存</button>
+    </div>
+  `);
+}
+function saveProfile(who) {
+  chars[who].xNick = $('#edit-nick').value;
+  chars[who].xId = $('#edit-id').value;
+  chars[who].followers = $('#edit-followers').value;
+  chars[who].bio = $('#edit-bio').value;
+  closeModal();
+  updateUINames();
+  if (who === 'A') {
+    $('#x-profile-A .p-name').textContent = chars.A.xNick;
+    $('#x-profile-A .p-handle').textContent = '@' + chars.A.xId;
+    $('#x-profile-A .p-followers').textContent = chars.A.followers + ' 粉丝';
+    $('#x-profile-A .p-bio').textContent = chars.A.bio;
+  } else {
+    $('#x-profile-B .p-name').textContent = chars.B.xNick;
+    $('#x-profile-B .p-handle').textContent = '@' + chars.B.xId;
+    $('#x-profile-B .p-followers').textContent = chars.B.followers + ' 粉丝';
+    $('#x-profile-B .p-bio').textContent = chars.B.bio;
+  }
+  saveGame();
+}
+
+function openKKTNameEdit() {
+  openModal(`
+    <h3>修改对方KKT备注名</h3>
+    <label>备注名（清空则显示原名）</label>
+    <input id="edit-kktname" value="${chars.B.kktName}" placeholder="예를 들어 오빠 / 성찬" />
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn-primary" onclick="saveKKTName()">保存</button>
+    </div>
+  `);
+}
+function saveKKTName() {
+  chars.B.kktName = $('#edit-kktname').value.trim();
+  updateUINames();
+  closeModal();
+  saveGame();
+}
+
+function openRelationEdit() {
+  openModal(`
+    <h3>关系与亲密风格</h3>
+    <label>关系</label><input id="edit-rel" value="${relation.type}" />
+    <label>相处模式</label><input id="edit-mode" value="${relation.mode}" />
+    <label>亲密风格</label><input id="edit-int" value="${relation.intimacy}" />
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn-primary" onclick="saveRelation()">保存</button>
+    </div>
+  `);
+}
+function saveRelation() {
+  relation.type = $('#edit-rel').value;
+  relation.mode = $('#edit-mode').value;
+  relation.intimacy = $('#edit-int').value;
+  closeModal();
+  saveGame();
+}
+
+function goChatList() { alert('聊天列表预留。当前为单会话模式。'); }
+
+// ========== Init ==========
+function init() {
+  updateUINames();
+  const loaded = loadGame();
+  if (!loaded || state.messages.length === 0) {
+    startOpening();
+  } else {
+    renderChat();
+    updateStatsUI();
+  }
+}
+init();
+</script>
+</body>
+</html>
